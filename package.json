@@ -15,6 +15,7 @@
     "./style.css": "./dist/style.css",
     "./dist/style.css": "./dist/style.css"
   },
+  "homepage": "https://pindropjs.com",
   "author": "Dun Huang",
   "repository": {
     "type": "git",
