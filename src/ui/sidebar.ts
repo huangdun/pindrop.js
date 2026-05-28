@@ -98,7 +98,13 @@ export class Sidebar {
     this.switchBtn.title = position === 'right' ? 'Move to left' : 'Move to right';
     this.switchBtn.addEventListener('click', () => this.callbacks.onSwitchSide());
 
-    header.append(title, this.switchBtn);
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'pindrop-sidebar-icon-btn';
+    closeBtn.innerHTML = ICON_CLOSE;
+    closeBtn.title = 'Exit review mode';
+    closeBtn.addEventListener('click', () => this.callbacks.onClose?.());
+
+    header.append(this.switchBtn, title, closeBtn);
     this.el.appendChild(header);
 
     // Filter bar
