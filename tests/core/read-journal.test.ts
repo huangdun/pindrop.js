@@ -71,6 +71,20 @@ describe('wrapWithReadJournal', () => {
     expect(adapter.getStore()[0]).not.toHaveProperty('unread');
   });
 
+  it('prunes journal ids for comments that no longer exist', async () => {
+    const adapter = makeAdapter([]);
+    const wrapped = wrapWithReadJournal(adapter, 'test');
+    await wrapped.save([
+      makeComment({ id: 'c1', unread: false }),
+      makeComment({ id: 'c2', unread: false }),
+    ]);
+    expect(JSON.parse(localStorageMock.getItem('test-read-ids')!).sort()).toEqual(['c1', 'c2']);
+
+    // c2 was deleted — its journal entry should be pruned on the next save
+    await wrapped.save([makeComment({ id: 'c1', unread: false })]);
+    expect(JSON.parse(localStorageMock.getItem('test-read-ids')!)).toEqual(['c1']);
+  });
+
   it('uses separate journal keys per storageKey', async () => {
     const adapter1 = makeAdapter([makeComment({ id: 'c1' })]);
     const adapter2 = makeAdapter([makeComment({ id: 'c1' })]);

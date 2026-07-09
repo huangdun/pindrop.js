@@ -5,3 +5,7 @@ dist/
 /docs/
 /demo/
 /admin/
+
+# playwright
+/test-results/
+/playwright-report/

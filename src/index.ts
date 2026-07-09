@@ -262,7 +262,9 @@ class PindropLayer {
       onPrevPin: () => this.navigatePin(-1),
     });
     this.keyboard.setReadOnly(this.options.readOnly);
-    this.keyboard.attach();
+    if (this.options.keyboardShortcuts !== false) {
+      this.keyboard.attach();
+    }
 
     // Tracker
     this.tracker = new AnchorTracker(this.store, this.events, this.pinRenderer, () => {
@@ -331,8 +333,19 @@ class PindropLayer {
   }
 
   toggle(): void {
-    this.hidden = !this.hidden;
-    this.container.root.style.display = this.hidden ? 'none' : '';
+    this.setHidden(!this.hidden);
+  }
+
+  private setHidden(hidden: boolean): void {
+    this.hidden = hidden;
+    if (hidden) {
+      // Leave any active mode first — the overlay and pin container live on
+      // document.body, not inside root, so hiding root alone would leave an
+      // invisible click-intercepting overlay behind.
+      this.setMode('view');
+    }
+    this.container.root.style.display = hidden ? 'none' : '';
+    this.keyboard.setEnabled(!hidden);
   }
 
   setUser(user: { name: string }): void {
@@ -493,7 +506,8 @@ class PindropLayer {
   }
 
   setComments(comments: Comment[]): void {
-    this.store.replaceAll(comments);
+    // Authoritative backend state — don't echo it straight back to the adapter
+    this.store.replaceAll(comments, { persist: false });
     this.refreshUI();
   }
 
@@ -1040,11 +1054,23 @@ class PindropLayer {
       confirmLabel: 'Choose file',
     });
     if (!confirmed) return;
+
+    let json: string;
     try {
-      const json = await openFilePicker();
-      this.import(json);
+      json = await openFilePicker();
     } catch {
-      // User cancelled file picker
+      return; // User cancelled the file picker
+    }
+
+    try {
+      this.import(json);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'The file is not a valid comments export.';
+      await this.confirmModal.show({
+        title: "Couldn't load comments",
+        description: message,
+        confirmLabel: 'OK',
+      });
     }
   }
 
@@ -1072,8 +1098,7 @@ class PindropLayer {
   }
 
   private handleHide(): void {
-    this.setMode('view');
-    this.container.root.style.display = 'none';
+    this.setHidden(true);
   }
 
   private handleSidebarSwitch(): void {

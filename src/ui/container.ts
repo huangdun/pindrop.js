@@ -21,6 +21,7 @@ export function createContainer(options: { zIndex: number }): ContainerElements 
 
   // Comment-mode overlay — hidden by default
   const overlay = document.createElement('div');
+  overlay.id = 'pindrop-web-overlay';
   overlay.style.cssText = `position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:${options.zIndex};cursor:${COMMENT_CURSOR};display:none;`;
 
   // Shadow DOM for isolated UI

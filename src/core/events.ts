@@ -20,7 +20,13 @@ export class EventEmitter {
   }
 
   emit<E extends PindropEvent>(event: E, payload: PindropEventMap[E]): void {
-    this.listeners.get(event)?.forEach((listener) => listener(payload));
+    this.listeners.get(event)?.forEach((listener) => {
+      try {
+        listener(payload);
+      } catch (err) {
+        console.error(`Pindrop listener for "${event}" threw:`, err);
+      }
+    });
   }
 
   removeAll(): void {

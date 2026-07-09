@@ -72,6 +72,22 @@ describe('resolveAnchorPosition', () => {
     expect(pos.visible).toBe(true);
   });
 
+  it('falls back to viewport position for empty selector (viewport-only anchor)', () => {
+    const anchor = { selector: '', offsetX: 0.3, offsetY: 0.4, viewportX: 0.3, viewportY: 0.4 };
+    const pos = resolveAnchorPosition(anchor);
+    expect(pos.x).toBe(window.innerWidth * 0.3);
+    expect(pos.y).toBe(window.innerHeight * 0.4);
+    expect(pos.anchored).toBe(false);
+    expect(pos.visible).toBe(true);
+  });
+
+  it('falls back to viewport position for a syntactically invalid selector', () => {
+    const anchor = { selector: '#[invalid', offsetX: 0.5, offsetY: 0.5, viewportX: 0.2, viewportY: 0.6 };
+    const pos = resolveAnchorPosition(anchor);
+    expect(pos.anchored).toBe(false);
+    expect(pos.visible).toBe(true);
+  });
+
   it('marks hidden resolved anchors as not visible', () => {
     container.style.display = 'none';
     const anchor = { selector: '#resolve-test', offsetX: 0.5, offsetY: 0.5, viewportX: 0.5, viewportY: 0.5 };

@@ -110,4 +110,41 @@ describe('Store', () => {
     store.replaceAll([c1, c2]);
     expect(store.getComments()).toHaveLength(2);
   });
+
+  it('defers adapter saves until the initial load has settled', async () => {
+    const remote = makeComment({ text: 'Remote' });
+    let resolveLoad!: (comments: Comment[]) => void;
+    const save = vi.fn(async (_comments: Comment[]) => { });
+    const adapter = {
+      load: () => new Promise<Comment[]>((resolve) => { resolveLoad = resolve; }),
+      save,
+    };
+
+    const ready = store.enablePersistence('race-test', adapter);
+
+    // Mutation arrives while load is still in flight — must not save a partial set
+    const local = makeComment({ text: 'Local' });
+    store.addComment(local);
+    expect(save).not.toHaveBeenCalled();
+
+    resolveLoad([remote]);
+    await ready;
+
+    // One flushed save containing both the loaded and the locally-added comment
+    expect(save).toHaveBeenCalledTimes(1);
+    const saved = save.mock.calls[0][0] as Comment[];
+    expect(saved.map((c: Comment) => c.id).sort()).toEqual([local.id, remote.id].sort());
+  });
+
+  it('replaceAll can skip persistence for authoritative remote state', async () => {
+    const save = vi.fn(async (_comments: Comment[]) => { });
+    const adapter = { load: async (): Promise<Comment[]> => [], save };
+    await store.enablePersistence('no-echo-test', adapter);
+
+    store.replaceAll([makeComment()], { persist: false });
+    expect(save).not.toHaveBeenCalled();
+
+    store.replaceAll([makeComment()]);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
 });

@@ -101,15 +101,19 @@ export class NamePrompt {
       const title = document.createElement('h3');
       title.textContent = 'What\'s your name?';
 
-      const closeBtn = document.createElement('button');
-      closeBtn.className = 'pindrop-sidebar-icon-btn';
-      closeBtn.innerHTML = ICON_CLOSE;
-      closeBtn.title = 'Close';
-      closeBtn.addEventListener('click', () => {
-        closePrompt(null);
-      });
-
-      header.append(title, closeBtn);
+      header.appendChild(title);
+      if (!mobile) {
+        // Desktop modal keeps its close button; the mobile sheet is
+        // dismissed by swipe or scrim tap.
+        const closeBtn = document.createElement('button');
+        closeBtn.className = 'pindrop-sidebar-icon-btn';
+        closeBtn.innerHTML = ICON_CLOSE;
+        closeBtn.title = 'Close';
+        closeBtn.addEventListener('click', () => {
+          closePrompt(null);
+        });
+        header.appendChild(closeBtn);
+      }
 
       // Body
       const body = document.createElement('div');

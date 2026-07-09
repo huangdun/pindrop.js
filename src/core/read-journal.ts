@@ -37,6 +37,11 @@ export function wrapWithReadJournal(
 
     async save(comments: Comment[]) {
       const readIds = getReadIds(journalKey);
+      // Prune ids of comments that no longer exist so the journal can't grow forever
+      const liveIds = new Set(comments.map((c) => c.id));
+      for (const id of readIds) {
+        if (!liveIds.has(id)) readIds.delete(id);
+      }
       for (const c of comments) {
         if (!c.unread) readIds.add(c.id);
       }

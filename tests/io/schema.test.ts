@@ -66,4 +66,45 @@ describe('validatePindropData', () => {
     };
     expect(() => validatePindropData(data)).toThrow('invalid scope');
   });
+
+  const anchor = { selector: '#x', offsetX: 0.5, offsetY: 0.5, viewportX: 0.5, viewportY: 0.5 };
+
+  it('rejects non-string anchor selector', () => {
+    const data = { ...validData, comments: [{ id: 'c1', text: 'hi', anchor: { ...anchor, selector: 42 } }] };
+    expect(() => validatePindropData(data)).toThrow('anchor selector must be a string');
+  });
+
+  it('rejects non-array replies', () => {
+    const data = { ...validData, comments: [{ id: 'c1', text: 'hi', anchor, replies: 'nope' }] };
+    expect(() => validatePindropData(data)).toThrow('replies must be an array');
+  });
+
+  it('rejects replies missing id or text', () => {
+    const noId = { ...validData, comments: [{ id: 'c1', text: 'hi', anchor, replies: [{ text: 'reply' }] }] };
+    expect(() => validatePindropData(noId)).toThrow('reply missing id');
+
+    const noText = { ...validData, comments: [{ id: 'c1', text: 'hi', anchor, replies: [{ id: 'r1' }] }] };
+    expect(() => validatePindropData(noText)).toThrow('missing text');
+  });
+
+  it('normalizes missing optional fields to safe defaults', () => {
+    const data = {
+      ...validData,
+      comments: [{ id: 'c1', text: 'hi', anchor, replies: [{ id: 'r1', text: 'reply' }] }],
+    };
+    const result = validatePindropData(data);
+    const comment = result.comments[0];
+    expect(comment.replies).toEqual([expect.objectContaining({ id: 'r1', text: 'reply', author: 'Unknown' })]);
+    expect(comment.author).toBe('Unknown');
+    expect(comment.resolved).toBe(false);
+    expect(comment.unread).toBe(false);
+    expect(typeof comment.createdAt).toBe('string');
+    expect(typeof comment.updatedAt).toBe('string');
+  });
+
+  it('normalizes missing replies to an empty array', () => {
+    const data = { ...validData, comments: [{ id: 'c1', text: 'hi', anchor }] };
+    const result = validatePindropData(data);
+    expect(result.comments[0].replies).toEqual([]);
+  });
 });

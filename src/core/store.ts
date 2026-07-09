@@ -6,6 +6,8 @@ export class Store {
   private comments: Map<string, Comment> = new Map();
   private storageKey: string | null = null;
   private adapter?: PindropStorageAdapter;
+  private adapterLoaded = false;
+  private pendingPersist = false;
 
   constructor(private events: EventEmitter) { }
 
@@ -13,6 +15,11 @@ export class Store {
     this.storageKey = `${storageKey}-comments`;
     this.adapter = adapter ? wrapWithReadJournal(adapter, storageKey) : undefined;
     await this.load();
+    this.adapterLoaded = true;
+    if (this.pendingPersist) {
+      this.pendingPersist = false;
+      this.persist();
+    }
   }
 
   getComments(): Comment[] {
@@ -122,12 +129,12 @@ export class Store {
     this.persist();
   }
 
-  replaceAll(comments: Comment[]): void {
+  replaceAll(comments: Comment[], options: { persist?: boolean } = {}): void {
     this.comments.clear();
     for (const comment of comments) {
       this.comments.set(comment.id, comment);
     }
-    this.persist();
+    if (options.persist !== false) this.persist();
   }
 
   clear(): void {
@@ -137,6 +144,12 @@ export class Store {
 
   private persist(): void {
     if (this.adapter) {
+      // Don't save while the initial load is still in flight — saving the
+      // partial local set would overwrite the remote store. Flush once loaded.
+      if (!this.adapterLoaded) {
+        this.pendingPersist = true;
+        return;
+      }
       Promise.resolve(this.adapter.save(this.getComments())).catch((err) => {
         console.error('Pindrop adapter save failed:', err);
       });
@@ -157,7 +170,10 @@ export class Store {
       try {
         const comments = await this.adapter.load();
         for (const comment of comments) {
-          this.comments.set(comment.id, comment);
+          // Comments added locally while the load was in flight win
+          if (!this.comments.has(comment.id)) {
+            this.comments.set(comment.id, comment);
+          }
         }
       } catch (err) {
         console.error('Pindrop adapter load failed:', err);
@@ -171,7 +187,9 @@ export class Store {
       if (!raw) return;
       const comments: Comment[] = JSON.parse(raw);
       for (const comment of comments) {
-        this.comments.set(comment.id, comment);
+        if (!this.comments.has(comment.id)) {
+          this.comments.set(comment.id, comment);
+        }
       }
     } catch {
       // Corrupt or unavailable — start fresh

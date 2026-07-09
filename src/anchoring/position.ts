@@ -15,13 +15,15 @@ export interface ResolvedPosition {
  * prefers the one that is currently visible over the first DOM match.
  */
 export function queryBestElement(selector: string): Element | null {
+  // Viewport-only anchors have an empty selector; '' is an invalid CSS selector
+  if (!selector) return null;
   try {
     const all = Array.from(document.querySelectorAll(selector));
     if (all.length === 0) return null;
     if (all.length === 1) return all[0];
     return all.find(el => isElementVisible(el as HTMLElement)) ?? null;
   } catch {
-    return document.querySelector(selector);
+    return null;
   }
 }
 

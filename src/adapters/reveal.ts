@@ -73,12 +73,13 @@ export function applyRevealAdapter(options: PindropOptions, { refresh, hidePins 
     const incoming = document.querySelector('.reveal .slides section.present');
     if (incoming) {
       const done = () => {
+        clearTimeout(fallback);
         incoming.removeEventListener('transitionend', done);
         refresh();
       };
       incoming.addEventListener('transitionend', done);
       // Fallback for transition:none or very short transitions
-      setTimeout(() => {
+      const fallback = setTimeout(() => {
         incoming.removeEventListener('transitionend', done);
         refresh();
       }, 600);

@@ -108,4 +108,50 @@ describe('Pindrop visibility filtering', () => {
 
     pindrop.destroy();
   });
+
+  it('supports viewport-only comments (no element under the point) without breaking rendering', async () => {
+    document.elementFromPoint = () => null;
+
+    const pindrop = Pindrop.init({ user: { name: 'Reviewer' } });
+    await flushTimers();
+
+    const comment = pindrop.addComment({ x: 0.5, y: 0.5, text: 'Floating note' });
+    expect(comment).not.toBeNull();
+    expect(comment!.anchor.selector).toBe('');
+
+    // Rendering with a viewport-only anchor must not throw and the pin must appear
+    pindrop.refresh();
+    await flushTimers();
+
+    const pinContainer = document.getElementById('pindrop-web-pins')!;
+    expect(pinContainer.querySelectorAll('[data-comment-id]')).toHaveLength(1);
+
+    pindrop.destroy();
+  });
+
+  it('toggle() hides the overlay and pins along with the toolbar, and disables shortcuts while hidden', async () => {
+    const pindrop = Pindrop.init({ user: { name: 'Reviewer' } });
+    await flushTimers();
+
+    const root = document.getElementById('pindrop-web-root')!;
+    const overlay = document.getElementById('pindrop-web-overlay')!;
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'c' }));
+    expect(overlay.style.display).toBe('');
+
+    pindrop.toggle();
+    expect(root.style.display).toBe('none');
+    expect(overlay.style.display).toBe('none');
+
+    // Shortcuts are inert while hidden — 'c' must not re-enable the overlay
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'c' }));
+    expect(overlay.style.display).toBe('none');
+
+    pindrop.toggle();
+    expect(root.style.display).toBe('');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'c' }));
+    expect(overlay.style.display).toBe('');
+
+    pindrop.destroy();
+  });
 });

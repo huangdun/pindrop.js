@@ -13,6 +13,8 @@ export interface PindropOptions {
   position?: 'right' | 'left';
   styles?: Record<string, string>;
   storageKey?: string;
+  /** Set to false to disable the global v/c/r/[/]/Escape shortcuts (default true). */
+  keyboardShortcuts?: boolean;
   adapter?: PindropStorageAdapter;
   getScope?: (element: Element) => CommentScope | undefined;
   isScopeActive?: (scope: CommentScope) => boolean;

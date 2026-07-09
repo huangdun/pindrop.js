@@ -1,5 +1,6 @@
 import type { Comment } from '../core/types';
 import { ICON_AGENT } from '../styles/tokens';
+import { formatTime } from './format';
 import { addSwipeToDismiss } from './swipe';
 
 export interface SidebarCallbacks {
@@ -30,6 +31,7 @@ export class Sidebar {
   private filterSlider!: HTMLDivElement;
   private position: 'left' | 'right' = 'right';
   private switchBtn!: HTMLButtonElement;
+  private closeBtn!: HTMLButtonElement;
   private resizer!: HTMLDivElement;
   private currentWidth = 240;
   private isDragging = false;
@@ -98,13 +100,13 @@ export class Sidebar {
     this.switchBtn.title = position === 'right' ? 'Move to left' : 'Move to right';
     this.switchBtn.addEventListener('click', () => this.callbacks.onSwitchSide());
 
-    const closeBtn = document.createElement('button');
-    closeBtn.className = 'pindrop-sidebar-icon-btn';
-    closeBtn.innerHTML = ICON_CLOSE;
-    closeBtn.title = 'Exit review mode';
-    closeBtn.addEventListener('click', () => this.callbacks.onClose?.());
+    this.closeBtn = document.createElement('button');
+    this.closeBtn.className = 'pindrop-sidebar-icon-btn';
+    this.closeBtn.innerHTML = ICON_CLOSE;
+    this.closeBtn.title = 'Exit review mode';
+    this.closeBtn.addEventListener('click', () => this.callbacks.onClose?.());
 
-    header.append(this.switchBtn, title, closeBtn);
+    header.append(this.switchBtn, title, this.closeBtn);
     this.el.appendChild(header);
 
     // Filter bar
@@ -139,10 +141,10 @@ export class Sidebar {
     this.visible = true;
     if (mobile) {
       this.el.classList.add('pindrop-sidebar-sheet');
-      this.switchBtn.innerHTML = ICON_CLOSE;
-      this.switchBtn.title = 'Close';
-      this.switchBtn.style.display = '';
-      this.switchBtn.onclick = () => { this.hide(); this.callbacks.onClose?.(); };
+      // Sheets are dismissed by swipe or scrim tap — no header buttons on
+      // mobile. Keep both as invisible spacers so the title stays centered.
+      this.switchBtn.style.visibility = 'hidden';
+      this.closeBtn.style.visibility = 'hidden';
       if (!this.scrim) {
         this.scrim = document.createElement('div');
         this.scrim.className = 'pindrop-sheet-scrim';
@@ -165,9 +167,8 @@ export class Sidebar {
       if (!isSwipe) {
         this.el.classList.remove('pindrop-sidebar-sheet');
       }
-      this.switchBtn.innerHTML = this.position === 'right' ? ICON_TO_LEFT : ICON_TO_RIGHT;
-      this.switchBtn.title = this.position === 'right' ? 'Move to left' : 'Move to right';
-      this.switchBtn.onclick = null;
+      this.switchBtn.style.visibility = '';
+      this.closeBtn.style.visibility = '';
       if (this.scrim) {
         this.scrim.classList.add('pindrop-sheet-closing');
       }
@@ -349,7 +350,7 @@ export class Sidebar {
 
     const time = document.createElement('span');
     time.className = 'pindrop-time';
-    time.textContent = this.formatTime(comment.createdAt);
+    time.textContent = formatTime(comment.createdAt);
 
     if (comment.meta?.source === 'agent') {
       const badge = document.createElement('span');
@@ -382,26 +383,6 @@ export class Sidebar {
     row.appendChild(content);
     row.addEventListener('click', () => this.callbacks.onCommentClick(comment.id));
     return row;
-  }
-
-  private escapeHtml(text: string): string {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }
-
-  private formatTime(iso: string): string {
-    const d = new Date(iso);
-    const now = new Date();
-    const diffMs = now.getTime() - d.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    if (diffMins < 1) return 'just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    const diffDays = Math.floor(diffHours / 24);
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return d.toLocaleDateString();
   }
 
   destroy(): void {

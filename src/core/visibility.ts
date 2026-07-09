@@ -30,6 +30,17 @@ export function isElementVisible(element: Element): boolean {
   return element.getClientRects().length > 0;
 }
 
+/** querySelectorAll that treats an empty or invalid selector as "no matches"
+ *  (viewport-only anchors store selector: ''). */
+function safeQueryAll(selector: string): Element[] {
+  if (!selector) return [];
+  try {
+    return Array.from(document.querySelectorAll(selector));
+  } catch {
+    return [];
+  }
+}
+
 export function isScopeActive(scope: CommentScope | undefined, hooks: ScopeHooks): boolean {
   if (!scope) {
     return true;
@@ -48,7 +59,7 @@ export function isScopeActive(scope: CommentScope | undefined, hooks: ScopeHooks
 
 export function getCommentVisibility(comment: Comment, hooks: ScopeHooks): CommentVisibility {
   const scopeActive = isScopeActive(comment.scope, hooks);
-  const allMatches = Array.from(document.querySelectorAll(comment.anchor.selector));
+  const allMatches = safeQueryAll(comment.anchor.selector);
   // Element gone from DOM entirely → use viewport fallback, keep visible
   // Element exists but all hidden (e.g. inactive tab) → hide the pin
   const anchorVisible = allMatches.length === 0

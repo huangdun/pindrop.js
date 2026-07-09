@@ -10,11 +10,13 @@ export interface KeyboardCallbacks {
 export class KeyboardHandler {
   private handler: ((e: KeyboardEvent) => void) | null = null;
   private readOnly = false;
+  private enabled = true;
 
   constructor(private callbacks: KeyboardCallbacks) { }
 
   attach(): void {
     this.handler = (e: KeyboardEvent) => {
+      if (!this.enabled) return;
       const target = e.target;
       if (this.isInputElement(target)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -53,6 +55,10 @@ export class KeyboardHandler {
 
   setReadOnly(readOnly: boolean): void {
     this.readOnly = readOnly;
+  }
+
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
   }
 
   detach(): void {

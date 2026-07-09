@@ -1108,6 +1108,9 @@
   inset: 0;
   background: transparent;
   z-index: 2;
+  /* The shadow container is pointer-events:none — opt back in so taps
+     on the scrim dismiss the sheet instead of falling through to the page */
+  pointer-events: auto;
 }
 .pindrop-sheet-scrim.pindrop-sheet-closing {
   animation: pindrop-scrim-out 0.2s ease-in forwards;

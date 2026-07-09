@@ -52,6 +52,18 @@ describe('comment visibility', () => {
     expect(visibility.visible).toBe(true);
   });
 
+  it('keeps viewport-only comments (empty selector) visible without throwing', () => {
+    const visibility = getCommentVisibility(makeComment({ anchor: { selector: '', offsetX: 0.5, offsetY: 0.5, viewportX: 0.5, viewportY: 0.5 } }), {});
+    expect(visibility.anchorVisible).toBe(true);
+    expect(visibility.visible).toBe(true);
+  });
+
+  it('treats a syntactically invalid selector as unresolved without throwing', () => {
+    const visibility = getCommentVisibility(makeComment({ anchor: { selector: '#[invalid', offsetX: 0.5, offsetY: 0.5, viewportX: 0.5, viewportY: 0.5 } }), {});
+    expect(visibility.anchorVisible).toBe(true);
+    expect(visibility.visible).toBe(true);
+  });
+
   it('filters scoped comments with optional scope hooks and preserves unscoped comments', () => {
     const anchor = document.createElement('div');
     anchor.id = 'anchor';
